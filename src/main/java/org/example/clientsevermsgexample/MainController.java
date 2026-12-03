@@ -1,233 +1,248 @@
 package org.example.clientsevermsgexample;
 
-
-
-import javafx.event.ActionEvent;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.fxml.Initializable;
-import javafx.scene.Group;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.scene.control.*;
-import javafx.stage.Stage;
+import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.control.Label;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
-import java.net.ServerSocket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.net.URL;
-import java.net.UnknownHostException;
-import java.util.ResourceBundle;
 
-import static java.lang.Thread.sleep;
+public class MainController implements AutoCloseable {
+    private static final String ALEX = "Alex";
+    private static final String JORDAN = "Jordan";
 
-public class MainController implements Initializable {
+    @FXML private VBox alexMessages;
+    @FXML private VBox jordanMessages;
+    @FXML private ScrollPane alexScroll;
+    @FXML private ScrollPane jordanScroll;
+    @FXML private TextField alexInput;
+    @FXML private TextField jordanInput;
+    @FXML private Label connectionStatus;
+    @FXML private TabPane mainTabs;
+    @FXML private TextField testHost;
+    @FXML private ComboBox<String> testPort;
+    @FXML private TextArea portResults;
+    @FXML private TextArea serverLog;
+    @FXML private TextArea clientMessage;
+    @FXML private Label clientResult;
+    @FXML private ImageView alexAvatarImage;
+    @FXML private ImageView jordanAvatarImage;
+
+    private ChatConnection alexConnection;
+    private ChatConnection jordanConnection;
+    private ChatConnection clientServerConnection;
+
     @FXML
-    private ComboBox dropdownPort;
+    private void initialize() {
+        setAvatarImage(alexAvatarImage, "alex-avatar.png");
+        setAvatarImage(jordanAvatarImage, "jordan-avatar.png");
+    }
+
+    private void setAvatarImage(ImageView view, String resourceName) {
+        Image image = new Image(getClass().getResource(resourceName).toExternalForm(), false);
+        double side = Math.min(image.getWidth(), image.getHeight());
+        double x = (image.getWidth() - side) / 2.0;
+        double y = (image.getHeight() - side) / 2.0;
+        view.setImage(image);
+        view.setViewport(new Rectangle2D(x, y, side, side));
+    }
+
+    public void connectToServer(int port) {
+        try {
+            alexConnection = new ChatConnection(port, this::showMessage, this::showConnectionStatus);
+            // Both chat sockets receive each broadcast, but the shared UI should render it once.
+            jordanConnection = new ChatConnection(port, ignored -> { }, this::showConnectionStatus);
+            clientServerConnection = new ChatConnection(port, this::showServerReceivedMessage,
+                    this::showConnectionStatus);
+            testPort.getItems().addAll("7", "13", "21", "23", "71", "80", "119", "161", "6666");
+            testPort.setValue(Integer.toString(port));
+            mainTabs.getSelectionModel().select(2);
+            showConnectionStatus("Connected to localhost:" + port);
+            appendServerLog("Server started on 127.0.0.1:" + port);
+            addSystemMessage("Both chat panels are connected locally. Send a message from either side.");
+        } catch (IOException e) {
+            close();
+            showConnectionStatus("Could not connect to the local chat server");
+            addSystemMessage("Connection failed: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void sendAlexMessage() {
+        sendMessage(ALEX, alexInput, alexConnection);
+    }
+
+    @FXML
+    private void sendJordanMessage() {
+        sendMessage(JORDAN, jordanInput, jordanConnection);
+    }
+
+    private void sendMessage(String sender, TextField input, ChatConnection connection) {
+        String text = input.getText().trim();
+        if (text.isEmpty()) {
+            return;
+        }
+        if (connection == null) {
+            showConnectionStatus("Chat is not connected");
+            return;
+        }
+
+        try {
+            connection.send(sender, text);
+            input.clear();
+        } catch (IOException e) {
+            showConnectionStatus("Message could not be sent");
+            addSystemMessage("Send failed: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void checkPort() {
+        String host = testHost.getText().trim();
+        String selectedPort = testPort.getEditor().getText().trim();
+        if (host.isEmpty() || selectedPort.isEmpty()) {
+            appendPortResult("Enter a host and port first.");
+            return;
+        }
+        final int port;
+        try {
+            port = Integer.parseInt(selectedPort);
+            if (port < 1 || port > 65535) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            appendPortResult("Enter a valid port from 1 to 65535.");
+            return;
+        }
+        appendPortResult("Checking " + host + ":" + port + "…");
+        Thread.ofVirtual().start(() -> {
+            try (Socket socket = new Socket()) {
+                InetAddress address = InetAddress.getByName(host);
+                if (!address.isLoopbackAddress()) {
+                    appendPortResult("Localhost only: use localhost or a loopback address (127.0.0.1 / ::1).");
+                    return;
+                }
+                socket.connect(new InetSocketAddress(address, port), 1500);
+                appendPortResult(address.getHostAddress() + " is accepting TCP connections on port " + port + ".");
+            } catch (IOException e) {
+                appendPortResult("Could not connect to " + host + ":" + port + " (" + e.getMessage() + ").");
+            }
+        });
+    }
+
+    @FXML
+    private void clearPortResults() {
+        portResults.clear();
+        testHost.clear();
+        testPort.getEditor().clear();
+    }
+
+    @FXML
+    private void sendClientMessage() {
+        String message = clientMessage.getText().trim();
+        if (message.isEmpty()) return;
+        if (clientServerConnection == null) {
+            clientResult.setText("Not connected");
+            return;
+        }
+        try {
+            clientServerConnection.send("Client", message);
+            clientMessage.clear();
+            clientResult.setText("Sent to localhost server");
+        } catch (IOException e) {
+            clientResult.setText("Send failed: " + e.getMessage());
+        }
+    }
+
+    private void showServerReceivedMessage(ChatMessage message) {
+        Platform.runLater(() -> appendServerLog("Received from " + message.sender() + ": " + message.text()));
+    }
+
+    private void appendServerLog(String message) {
+        if (serverLog != null) serverLog.appendText(message + "\n");
+    }
+
+    private void appendPortResult(String message) {
+        Platform.runLater(() -> portResults.appendText(message + "\n"));
+    }
+
+    private void showMessage(ChatMessage message) {
+        Platform.runLater(() -> {
+            addMessage(alexMessages, alexScroll, message, ALEX);
+            addMessage(jordanMessages, jordanScroll, message, JORDAN);
+        });
+    }
+
+    private void addMessage(VBox messageList, ScrollPane scroll, ChatMessage message, String currentUser) {
+        boolean mine = message.sender().equals(currentUser);
+        Label sender = new Label(mine ? "You" : message.sender());
+        sender.getStyleClass().add("message-sender");
+
+        Label body = new Label(message.text());
+        body.setWrapText(true);
+        body.setMaxWidth(340);
+        body.getStyleClass().add("message-text");
+
+        VBox bubble = new VBox(4, sender, body);
+        bubble.getStyleClass().addAll("message-bubble", mine ? "message-mine" : "message-theirs");
+
+        HBox row = new HBox(bubble);
+        row.setAlignment(mine ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        row.getStyleClass().add("message-row");
+        messageList.getChildren().add(row);
+        scroll.layout();
+        scroll.setVvalue(1.0);
+    }
+
+    private void addSystemMessage(String text) {
+        Label note = new Label(text);
+        note.setWrapText(true);
+        note.getStyleClass().add("system-note");
+        HBox row = new HBox(note);
+        row.setAlignment(Pos.CENTER);
+        row.getStyleClass().add("message-row");
+        alexMessages.getChildren().add(row);
+        jordanMessages.getChildren().add(rowCopy(text));
+    }
+
+    private HBox rowCopy(String text) {
+        Label note = new Label(text);
+        note.setWrapText(true);
+        note.getStyleClass().add("system-note");
+        HBox row = new HBox(note);
+        row.setAlignment(Pos.CENTER);
+        row.getStyleClass().add("message-row");
+        return row;
+    }
+
+    private void showConnectionStatus(String text) {
+        Platform.runLater(() -> connectionStatus.setText(text));
+    }
 
     @Override
-    public void initialize(URL location, ResourceBundle resources) {
-        dropdownPort.getItems().addAll("7",     // ping
-                "13",     // daytime
-                "21",     // ftp
-                "23",     // telnet
-                "71",     // finger
-                "80",     // http
-                "119",     // nntp (news)
-                "161"      // snmp);
-        );
-    }
-
-    @FXML
-    private Button clearBtn;
-
-
-
-    @FXML
-    private TextArea resultArea;
-
-    @FXML
-    private Label server_lbl;
-
-    @FXML
-    private Button testBtn;
-
-    @FXML
-    private Label test_lbl;
-
-    @FXML
-    private TextField urlName;
-
-    Socket socket1;
-
-    Label lb122, lb12;
-    TextField msgText;
-
-    @FXML
-    void checkConnection(ActionEvent event) {
-
-        String host = urlName.getText();
-        int port = Integer.parseInt(dropdownPort.getValue().toString());
-
-        try {
-            Socket sock = new Socket(host, port);
-            resultArea.appendText(host + " listening on port " + port + "\n");
-            sock.close();
-        } catch (UnknownHostException e) {
-            resultArea.setText(String.valueOf(e) + "\n");
-            return;
-        } catch (Exception e) {
-            resultArea.appendText(host + " not listening on port "
-                    + port + "\n");
+    public void close() {
+        if (alexConnection != null) {
+            alexConnection.close();
+            alexConnection = null;
         }
-
-
-    }
-
-
-    @FXML
-    void clearBtn(ActionEvent event) {
-        resultArea.setText("");
-        urlName.setText("");
-
-    }
-
-
-
-    @FXML
-    void startServer(ActionEvent event) {
-        Stage stage = new Stage();
-        Group root = new Group();
-        Label lb11 = new Label("Server");
-        lb11.setLayoutX(100);
-        lb11.setLayoutY(100);
-
-        lb12 = new Label("info");
-        lb12.setLayoutX(100);
-        lb12.setLayoutY(200);
-        root.getChildren().addAll(lb11, lb12);
-        Scene scene = new Scene(root, 600, 350);
-        stage.setScene(scene);
-        lb12.setText("Server is running and waiting for a client...");
-
-        stage.setTitle("Server");
-        stage.show();
-
-
-        new Thread(this::runServer).start();
-
-    }
-
-    String message;
-
-    private void runServer() {
-        try {
-
-            ServerSocket serverSocket = new ServerSocket(6666);
-            updateServer("Server is running and waiting for a client...");
-            while (true) { // Infinite loop
-                try {
-                    Socket clientSocket = serverSocket.accept();
-                    updateServer("Client connected!");
-
-                    new Thread(() -> {
-                        try {
-                            sleep(3000);
-                        } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
-                    DataInputStream dis = new DataInputStream(clientSocket.getInputStream());
-                    DataOutputStream dos = new DataOutputStream(clientSocket.getOutputStream());
-
-                    message = dis.readUTF();
-                    updateServer("Message from client: " + message);
-
-                    // Sending a response back to the client
-                    dos.writeUTF("Received: " + message);
-
-                    dis.close();
-                    dos.close();
-
-                } catch (IOException e) {
-                    updateServer("Error: " + e.getMessage());
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-                if (message.equalsIgnoreCase("exit")) break;
-
-            }
-        } catch (IOException e) {
-            updateServer("Error: " + e.getMessage());
+        if (jordanConnection != null) {
+            jordanConnection.close();
+            jordanConnection = null;
+        }
+        if (clientServerConnection != null) {
+            clientServerConnection.close();
+            clientServerConnection = null;
         }
     }
-
-    private void updateServer(String message) {
-        // Run on the UI thread
-        javafx.application.Platform.runLater(() -> lb12.setText(message + "\n"));
-    }
-
-
-    @FXML
-    void startClient(ActionEvent event) {
-        Stage stage = new Stage();
-        Group root = new Group();
-        Button connectButton = new Button("Connect to server");
-        connectButton.setLayoutX(100);
-        connectButton.setLayoutY(300);
-        connectButton.setOnAction(this::connectToServer);
-        // new Thread(this::connectToServer).start();
-
-        Label lb11 = new Label("Client");
-        lb11.setLayoutX(100);
-        lb11.setLayoutY(100);
-        msgText = new TextField("msg");
-        msgText.setLayoutX(100);
-        msgText.setLayoutY(150);
-
-        lb122 = new Label("info");
-        lb122.setLayoutX(100);
-        lb122.setLayoutY(200);
-        root.getChildren().addAll(lb11, lb122, connectButton, msgText);
-
-
-        Scene scene = new Scene(root, 600, 350);
-        stage.setScene(scene);
-        stage.setTitle("Client");
-        stage.show();
-
-
-    }
-
-
-    private void connectToServer(ActionEvent event) {
-
-
-        try {
-            socket1 = new Socket("localhost", 6666);
-
-            DataOutputStream dos = new DataOutputStream(socket1.getOutputStream());
-            DataInputStream dis = new DataInputStream(socket1.getInputStream());
-
-            dos.writeUTF(msgText.getText());
-            String response = dis.readUTF();
-            updateTextClient("Server response: " + response + "\n");
-
-            dis.close();
-            dos.close();
-            socket1.close();
-        } catch (Exception e) {
-            updateTextClient("Error: " + e.getMessage() + "\n");
-        }
-
-
-    }
-
-    private void updateTextClient(String message) {
-        // Run on the UI thread
-        javafx.application.Platform.runLater(() -> lb122.setText(message + "\n"));
-    }
-
 }
