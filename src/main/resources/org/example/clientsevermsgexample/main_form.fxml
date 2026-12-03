@@ -1,54 +1,118 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.Accordion?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.control.TitledPane?>
-<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
 
-<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="412.0" prefWidth="588.0" xmlns="http://javafx.com/javafx/20.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.clientsevermsgexample.MainController">
-   <children>
-      <Label fx:id="server_lbl" layoutX="25.0" layoutY="24.0" text="Server" />
-      <TextField fx:id="urlName" layoutX="65.0" layoutY="20.0" prefHeight="25.0" prefWidth="356.0" />
-      <TextArea fx:id="resultArea" layoutX="25.0" layoutY="52.0" prefHeight="200.0" prefWidth="556.0" />
-      <Label fx:id="test_lbl" layoutX="427.0" layoutY="24.0" text="Port" />
-      <ComboBox fx:id="dropdownPort" layoutX="463.0" layoutY="20.0" prefHeight="26.0" prefWidth="109.0" />
-      <Accordion layoutX="1.0" layoutY="260.0" prefHeight="110.0" prefWidth="580.0">
-        <panes>
-          <TitledPane animated="false" text="Test Port">
-            <content>
-              <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="180.0" prefWidth="200.0">
-                     <children>
-                        <Button fx:id="clearBtn" layoutX="350.0" mnemonicParsing="false" onAction="#clearBtn" text="Clear" />
-                        <Button fx:id="testBtn" layoutX="100.0" mnemonicParsing="false" onAction="#checkConnection" text="Test Port" />
-                     </children>
-                  </AnchorPane>
-            </content>
-          </TitledPane>
-          <TitledPane animated="false" text="Client Server">
-            <content>
-              <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="180.0" prefWidth="200.0">
-                     <children>
-                        <Button fx:id="clearBtn1" layoutX="100.0" mnemonicParsing="false" onAction="#startClient" text="Client" />
-                        <Button fx:id="testBtn1" layoutX="350.0" mnemonicParsing="false" onAction="#startServer" text="Server" />
-                     </children>
-                  </AnchorPane>
-            </content>
-          </TitledPane>
-            <TitledPane animated="false" text="Chat">
-                <content>
-                    <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="180.0" prefWidth="200.0">
-                        <children>
-                            <Button fx:id="user1_client" layoutX="100.0" mnemonicParsing="false"  text="User 1" />
-                            <Button fx:id="user2_server" layoutX="350.0" mnemonicParsing="false"  text="User 2" />
-                        </children>
-                    </AnchorPane>
-                </content>
-            </TitledPane>
-        </panes>
-      </Accordion>
-   </children>
-</AnchorPane>
+<BorderPane prefHeight="820.0" prefWidth="1280.0" styleClass="app-root"
+            xmlns="http://javafx.com/javafx/20.0.1" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="org.example.clientsevermsgexample.MainController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="24.0" styleClass="app-header">
+            <HBox alignment="CENTER_LEFT" spacing="13.0">
+                <StackPane styleClass="brand-mark"><Label text="↗" styleClass="brand-symbol" /></StackPane>
+                <VBox spacing="2.0"><Label text="LOOP" styleClass="brand-name" /><Label text="LOCAL CHAT STUDIO" styleClass="brand-caption" /></VBox>
+            </HBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <VBox alignment="CENTER_RIGHT" spacing="4.0"><Label text="NETWORKING WORKSPACE" styleClass="eyebrow" /><Label text="Test, connect, and chat locally" styleClass="header-title" /></VBox>
+            <HBox alignment="CENTER" spacing="9.0" styleClass="live-pill"><Circle radius="4.0" styleClass="status-dot" /><Label fx:id="connectionStatus" text="Starting local server..." styleClass="connection-label" /></HBox>
+        </HBox>
+    </top>
+    <center>
+        <VBox spacing="0.0" styleClass="main-content">
+            <HBox alignment="CENTER_LEFT" styleClass="intro-row">
+                <VBox spacing="4.0"><Label text="Network tools" styleClass="section-title" /><Label text="Choose a workspace to test a port, use the client and server, or open the live chat." styleClass="section-subtitle" /></VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <HBox alignment="CENTER" spacing="8.0" styleClass="network-chip"><Label text="LOCAL SERVER" styleClass="network-chip-strong" /><Label text="127.0.0.1:6666" styleClass="network-chip-address" /></HBox>
+            </HBox>
+            <TabPane fx:id="mainTabs" tabClosingPolicy="UNAVAILABLE" styleClass="main-tabs" VBox.vgrow="ALWAYS">
+                <tabs>
+                    <Tab text="01  Port Test">
+                        <content>
+                            <HBox spacing="20.0" styleClass="tool-page">
+                                <VBox spacing="18.0" HBox.hgrow="ALWAYS" styleClass="tool-card">
+                                    <VBox spacing="5.0"><Label text="Check a TCP port" styleClass="tool-title" /><Label text="Try a host and port to see whether a service accepts a connection." styleClass="tool-subtitle" /></VBox>
+                                    <Separator styleClass="soft-separator" />
+                                    <HBox spacing="14.0">
+                                        <VBox spacing="7.0" HBox.hgrow="ALWAYS"><Label text="HOSTNAME OR IP" styleClass="field-label" /><TextField fx:id="testHost" promptText="localhost" text="localhost" styleClass="utility-input" /></VBox>
+                                        <VBox spacing="7.0"><Label text="COMMON PORT" styleClass="field-label" /><ComboBox fx:id="testPort" editable="true" prefWidth="180.0" styleClass="port-picker" /></VBox>
+                                    </HBox>
+                                    <HBox spacing="10.0"><Button onAction="#checkPort" text="Test connection  ↗" styleClass="primary-action" /><Button onAction="#clearPortResults" text="Clear" styleClass="secondary-action" /></HBox>
+                                    <VBox spacing="8.0" styleClass="result-panel"><Label text="TEST RESULTS" styleClass="field-label" /><TextArea fx:id="portResults" editable="false" wrapText="true" promptText="Connection results will appear here." styleClass="results-area" VBox.vgrow="ALWAYS" /></VBox>
+                                </VBox>
+                                <VBox spacing="13.0" styleClass="info-card">
+                                    <Label text="PORT QUICK GUIDE" styleClass="field-label" />
+                                    <Label text="7  Echo" styleClass="guide-item" /><Label text="13  Daytime" styleClass="guide-item" /><Label text="21  FTP" styleClass="guide-item" /><Label text="80  HTTP" styleClass="guide-item" /><Label text="6666  Local chat" styleClass="guide-item" />
+                                    <Region VBox.vgrow="ALWAYS" /><Label text="A successful test confirms a TCP connection. It does not verify the application protocol." styleClass="guide-note" />
+                                </VBox>
+                            </HBox>
+                        </content>
+                    </Tab>
+                    <Tab text="02  Client / Server">
+                        <content>
+                            <VBox spacing="12.0" styleClass="tool-page">
+                                <HBox alignment="CENTER_LEFT"><VBox spacing="4.0"><Label text="Client and server" styleClass="section-title" /><Label text="Open either workspace below. The client sends a message; the server shows what it receives." styleClass="section-subtitle" /></VBox><Region HBox.hgrow="ALWAYS" /><Label text="TCP  ·  PORT 6666" styleClass="client-server-chip" /></HBox>
+                                <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="sub-tabs" VBox.vgrow="ALWAYS">
+                                    <tabs>
+                                        <Tab text="Server page">
+                                            <content>
+                                                <VBox spacing="0.0" styleClass="tool-card server-card">
+                                                    <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="participant-header"><StackPane styleClass="server-avatar"><Label text="S" styleClass="avatar-letter" /></StackPane><VBox spacing="4.0"><Label text="Local server" styleClass="participant-name" /><HBox spacing="6.0" alignment="CENTER_LEFT"><Circle radius="3.0" styleClass="online-dot" /><Label text="Listening on 127.0.0.1:6666" styleClass="participant-detail" /></HBox></VBox></HBox>
+                                                    <Separator styleClass="soft-separator" /><VBox spacing="8.0" styleClass="server-log-wrap" VBox.vgrow="ALWAYS"><Label text="SERVER ACTIVITY" styleClass="field-label" /><TextArea fx:id="serverLog" editable="false" wrapText="true" promptText="Waiting for a client message…" styleClass="results-area" VBox.vgrow="ALWAYS" /></VBox>
+                                                </VBox>
+                                            </content>
+                                        </Tab>
+                                        <Tab text="Client page">
+                                            <content>
+                                                <VBox spacing="15.0" styleClass="tool-card client-card">
+                                                    <HBox alignment="CENTER_LEFT" spacing="12.0"><StackPane styleClass="avatar avatar-alex"><Label text="C" styleClass="avatar-letter" /></StackPane><VBox spacing="4.0"><Label text="Client" styleClass="participant-name" /><Label text="Connected to the local server" styleClass="participant-detail" /></VBox></HBox>
+                                                    <Separator styleClass="soft-separator" /><VBox spacing="8.0" VBox.vgrow="ALWAYS"><Label text="MESSAGE TO SERVER" styleClass="field-label" /><TextArea fx:id="clientMessage" promptText="Type a message for the server…" wrapText="true" styleClass="client-message-area" VBox.vgrow="ALWAYS" /></VBox>
+                                                    <HBox alignment="CENTER_LEFT" spacing="10.0"><Button onAction="#sendClientMessage" text="Send to server  ↗" styleClass="primary-action" /><Label fx:id="clientResult" text="" styleClass="result-status" /></HBox>
+                                                </VBox>
+                                            </content>
+                                        </Tab>
+                                    </tabs>
+                                </TabPane>
+                            </VBox>
+                        </content>
+                    </Tab>
+                    <Tab text="03  Live Chat">
+                        <content>
+                            <VBox spacing="16.0" styleClass="tool-page">
+                                <HBox alignment="CENTER_LEFT" spacing="12.0"><VBox spacing="4.0"><Label text="Live conversation" styleClass="section-title" /><Label text="Send from either participant. Each message appears in both chat windows." styleClass="section-subtitle" /></VBox><Region HBox.hgrow="ALWAYS" /><HBox alignment="CENTER" spacing="8.0" styleClass="network-chip"><Label text="PRIVATE" styleClass="network-chip-strong" /><Label text="localhost only" styleClass="network-chip-address" /></HBox></HBox>
+                                <HBox spacing="18.0" VBox.vgrow="ALWAYS" styleClass="chat-layout">
+                                    <VBox HBox.hgrow="ALWAYS" spacing="0.0" styleClass="chat-card alex-card">
+                                        <HBox alignment="CENTER_LEFT" spacing="13.0" styleClass="participant-header"><StackPane styleClass="avatar avatar-photo alex-photo"><ImageView fx:id="alexAvatarImage" fitWidth="40.0" fitHeight="40.0" smooth="true" preserveRatio="false" styleClass="avatar-image"><clip><Circle centerX="20.0" centerY="20.0" radius="20.0" /></clip></ImageView></StackPane><VBox spacing="4.0"><Label text="Alex Morgan" styleClass="participant-name" /><HBox alignment="CENTER_LEFT" spacing="6.0"><Circle radius="3.0" styleClass="online-dot" /><Label text="Connected · Client 01" styleClass="participant-detail" /></HBox></VBox><Region HBox.hgrow="ALWAYS" /><Label text="CLIENT 01" styleClass="client-tag alex-tag" /></HBox>
+                                        <Separator styleClass="soft-separator" /><ScrollPane fx:id="alexScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS" styleClass="message-scroll"><content><VBox fx:id="alexMessages" spacing="11.0" styleClass="message-list"><padding><Insets top="20.0" right="18.0" bottom="20.0" left="18.0" /></padding></VBox></content></ScrollPane>
+                                        <VBox spacing="8.0" styleClass="composer-wrap"><HBox alignment="CENTER_LEFT"><Label text="MESSAGE AS ALEX" styleClass="field-label" /><Region HBox.hgrow="ALWAYS" /><Label text="ENTER TO SEND" styleClass="composer-hint" /></HBox><HBox alignment="CENTER" spacing="9.0" styleClass="composer-row"><TextField fx:id="alexInput" onAction="#sendAlexMessage" promptText="Type a message to Jordan…" HBox.hgrow="ALWAYS" styleClass="message-input" /><Button onAction="#sendAlexMessage" text="Send  ↗" styleClass="send-button alex-send" /></HBox></VBox>
+                                    </VBox>
+                                    <VBox alignment="CENTER" spacing="8.0" styleClass="exchange-rail"><StackPane styleClass="rail-icon"><Label text="↔" styleClass="rail-symbol" /></StackPane><Label text="LIVE" styleClass="rail-label" /></VBox>
+                                    <VBox HBox.hgrow="ALWAYS" spacing="0.0" styleClass="chat-card jordan-card">
+                                        <HBox alignment="CENTER_LEFT" spacing="13.0" styleClass="participant-header"><StackPane styleClass="avatar avatar-photo jordan-photo"><ImageView fx:id="jordanAvatarImage" fitWidth="40.0" fitHeight="40.0" smooth="true" preserveRatio="false" styleClass="avatar-image"><clip><Circle centerX="20.0" centerY="20.0" radius="20.0" /></clip></ImageView></StackPane><VBox spacing="4.0"><Label text="Jordan Lee" styleClass="participant-name" /><HBox alignment="CENTER_LEFT" spacing="6.0"><Circle radius="3.0" styleClass="online-dot" /><Label text="Connected · Client 02" styleClass="participant-detail" /></HBox></VBox><Region HBox.hgrow="ALWAYS" /><Label text="CLIENT 02" styleClass="client-tag jordan-tag" /></HBox>
+                                        <Separator styleClass="soft-separator" /><ScrollPane fx:id="jordanScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS" styleClass="message-scroll"><content><VBox fx:id="jordanMessages" spacing="11.0" styleClass="message-list"><padding><Insets top="20.0" right="18.0" bottom="20.0" left="18.0" /></padding></VBox></content></ScrollPane>
+                                        <VBox spacing="8.0" styleClass="composer-wrap"><HBox alignment="CENTER_LEFT"><Label text="MESSAGE AS JORDAN" styleClass="field-label" /><Region HBox.hgrow="ALWAYS" /><Label text="ENTER TO SEND" styleClass="composer-hint" /></HBox><HBox alignment="CENTER" spacing="9.0" styleClass="composer-row"><TextField fx:id="jordanInput" onAction="#sendJordanMessage" promptText="Type a message to Alex…" HBox.hgrow="ALWAYS" styleClass="message-input" /><Button onAction="#sendJordanMessage" text="Send  ↗" styleClass="send-button jordan-send" /></HBox></VBox>
+                                    </VBox>
+                                </HBox>
+                            </VBox>
+                        </content>
+                    </Tab>
+                </tabs>
+            </TabPane>
+            <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="privacy-footer"><Circle radius="3.0" styleClass="footer-dot" /><Label text="PRIVATE BY DESIGN" styleClass="footer-label" /><Label text="·" styleClass="footer-divider" /><Label text="All connections stay on this computer." styleClass="footer-copy" /><Region HBox.hgrow="ALWAYS" /><Label text="LOOP  /  NETWORK DEMO" styleClass="footer-brand" /></HBox>
+        </VBox>
+    </center>
+</BorderPane>
